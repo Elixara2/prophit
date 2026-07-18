@@ -1,0 +1,607 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e1116">
+<title>Prophit</title>
+<style>
+  :root{
+    --bg:#0e1116; --panel:#161b22; --panel2:#1c232d; --line:#2a323d;
+    --txt:#e6edf3; --dim:#8b949e; --accent:#3b82f6; --accent2:#2563eb;
+    --green:#22c55e; --amber:#f59e0b; --red:#ef4444; --purple:#a78bfa;
+    --chart1:#3b82f6; --chart2:#1f9d55; --chart3:#c77414;
+    --safe-t:env(safe-area-inset-top,0px); --safe-b:env(safe-area-inset-bottom,0px);
+    --ease:cubic-bezier(.22,1,.36,1);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%}
+  body{background:var(--bg);color:var(--txt);
+    font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    -webkit-font-smoothing:antialiased;overscroll-behavior:none}
+  #wrap{max-width:640px;margin:0 auto;padding:calc(var(--safe-t) + 14px) 16px calc(var(--safe-b) + 24px)}
+
+  header{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+  header h1{font-size:19px;margin:0;font-weight:750;letter-spacing:.3px}
+  header .date{color:var(--dim);font-size:12.5px}
+  .hbtns{display:flex;align-items:center;gap:8px}
+  .syncdot{width:9px;height:9px;border-radius:50%;background:var(--dim);flex:0 0 auto}
+  .syncdot.on{background:var(--green);box-shadow:0 0 0 4px rgba(34,197,94,.15)}
+  .syncdot.err{background:var(--amber)}
+
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+  .card h2{font-size:14px;margin:0 0 10px;font-weight:650;letter-spacing:.2px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .sub{color:var(--dim);font-size:12.5px}
+  button{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--panel2);color:var(--txt);
+    padding:10px 16px;border-radius:10px;font-weight:550;transition:.12s;touch-action:manipulation}
+  button:active{transform:scale(.97)}
+  button.primary{background:var(--accent2);border-color:var(--accent2)}
+  button.ghost{background:transparent}
+  button.sm{padding:6px 11px;font-size:13px}
+  button.danger{color:#fca5a5}
+  input[type=text],input[type=number],input[type=url],select{
+    background:var(--panel2);border:1px solid var(--line);color:var(--txt);border-radius:10px;
+    padding:10px 12px;font:inherit;width:100%}
+  input:focus,select:focus{outline:none;border-color:var(--accent)}
+  .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .grow{flex:1;min-width:0}
+  .lbl{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);font-weight:600}
+  .empty{color:var(--dim);font-size:13px;text-align:center;padding:16px}
+
+  .brandbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;align-items:center}
+  .brandpill{background:var(--panel2);border:1px solid var(--line);border-radius:99px;padding:8px 16px;font-size:13.5px;font-weight:600;cursor:pointer}
+  .brandpill.on{background:var(--accent2);border-color:var(--accent2)}
+  .brandpill .dot{display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:6px;vertical-align:1px}
+  .brandpill .dot.pos{background:var(--green)}
+  .brandpill .dot.neg{background:var(--red)}
+
+  .fld label{display:block;font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:.08em;margin-bottom:4px}
+  .habrow-extra{display:flex;gap:10px;flex-wrap:wrap}
+  .habrow-extra .fld{flex:1;min-width:130px}
+
+  .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:10px 0}
+  .tile{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px;text-align:center}
+  .tile b{display:block;font-size:20px;font-variant-numeric:tabular-nums}
+  .tile span{color:var(--dim);font-size:11px;text-transform:uppercase;letter-spacing:.6px}
+  .chartbox{margin-top:6px}
+  .chartbox h4{margin:10px 0 2px;font-size:12px;color:var(--dim);font-weight:600;text-transform:uppercase;letter-spacing:.8px;display:flex;justify-content:space-between;align-items:center}
+  .chartbox svg{width:100%;height:150px;display:block;overflow:visible}
+  #tt{position:fixed;pointer-events:none;background:var(--panel2);border:1px solid var(--line);border-radius:9px;
+    padding:6px 10px;font-size:12px;opacity:0;transition:opacity .15s;transform:translate(-50%,-120%);
+    white-space:nowrap;z-index:90}
+  #tt b{color:var(--chart1)}
+
+  .scrim{position:fixed;inset:0;background:rgba(6,9,13,.75);backdrop-filter:blur(4px);
+    display:none;align-items:center;justify-content:center;z-index:50;padding:20px}
+  .scrim.show{display:flex}
+  .modal{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px;width:100%;
+    max-width:560px;max-height:86vh;overflow-y:auto;box-shadow:0 24px 70px rgba(0,0,0,.55)}
+  .modal h2{margin:0 0 4px;font-size:18px}
+  .modal .foot{display:flex;justify-content:flex-end;gap:10px;margin-top:16px}
+
+  #toast{position:fixed;left:50%;bottom:calc(var(--safe-b) + 24px);transform:translateX(-50%) translateY(16px);
+    background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px 16px;font-size:13.5px;
+    opacity:0;transition:.3s;z-index:95;pointer-events:none;white-space:nowrap;max-width:88vw;overflow:hidden;text-overflow:ellipsis}
+  #toast.show{opacity:1;transform:translateX(-50%)}
+  .localnote{background:rgba(245,158,11,.09);border:1px solid rgba(245,158,11,.35);border-radius:12px;
+    padding:10px 14px;font-size:12.5px;color:#fbd38d;margin-bottom:14px}
+
+  .hmlist{max-height:340px;overflow:auto;margin-top:10px}
+  .hmrow{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
+  .hmrow input[type=text]{flex:1}
+  .hmrow input[type=number]{width:70px}
+  .hmrow select{width:100px}
+  .brandsetup{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:12px;margin-top:10px;font-size:12.5px;color:var(--dim)}
+  .brandsetup code{background:var(--bg);border-radius:5px;padding:1px 5px;color:var(--txt);font-size:12px}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <header>
+    <div><h1>Prophit</h1><div class="date" id="hdrDate"></div></div>
+    <div class="hbtns"><span class="syncdot" id="syncdot"></span></div>
+  </header>
+
+  <div class="localnote" id="localnote" style="display:none">Local mode — this device only, no cross-device sync.</div>
+
+  <div class="brandbar" id="brandBar"></div>
+
+  <div class="card" id="noBrandsCard" style="display:none">
+    <div class="empty">No brands yet — add your first store to start tracking.</div>
+    <div class="row" style="justify-content:center;margin-top:8px"><button class="primary" onclick="openBrandManage()">+ Add a brand</button></div>
+  </div>
+
+  <div id="brandContent" style="display:none">
+    <div class="card">
+      <div class="row" style="justify-content:space-between;align-items:flex-start">
+        <div>
+          <div class="lbl">Today's profit</div>
+          <div id="profitToday" style="font-size:38px;font-weight:800;font-variant-numeric:tabular-nums;margin-top:2px">—</div>
+          <div class="sub" id="profitTodaySub">—</div>
+        </div>
+        <button class="sm ghost" onclick="refreshShopify()">↻ <span id="profitRefreshLbl">Refresh</span></button>
+      </div>
+      <div class="tiles" id="profitTiles"></div>
+      <div class="sub" id="profitCogsWarning" style="margin-top:4px;color:var(--amber)"></div>
+    </div>
+
+    <div class="card">
+      <div class="row" style="justify-content:space-between">
+        <h2 style="margin:0">Today's inputs</h2>
+        <div class="row">
+          <button class="sm ghost" onclick="openCogsManage()">⚙ Products</button>
+          <button class="sm ghost" onclick="openBrandManage()">⚙ Brands</button>
+        </div>
+      </div>
+      <div class="habrow-extra">
+        <div class="fld"><label id="profitAdspendLbl">Ad spend today</label><input type="number" id="profitAdspend" placeholder="amount" step="1" onchange="onAdSpendChange(this.value)"></div>
+      </div>
+      <div class="sub" style="margin-top:10px" id="profitFooterNote"></div>
+    </div>
+
+    <div class="card">
+      <h2>Profit trend · last 30 days <button class="sm ghost" onclick="backfillShopify(30)">↻ backfill</button></h2>
+      <svg id="profitTrendChart"></svg>
+    </div>
+    <div class="card">
+      <h2>Profit by month</h2>
+      <svg id="profitMonthChart"></svg>
+    </div>
+  </div>
+</div>
+
+<!-- manage brands modal -->
+<div class="scrim" id="brandScrim" onclick="if(event.target===this)closeBrandManage()">
+  <div class="modal">
+    <h2>Manage brands</h2>
+    <div class="sub">Each brand is a separate Shopify store, tracked independently. Adding one here only registers its name/currency/domain — the Shopify connection itself needs a one-time manual step per brand (shown below once added).</div>
+    <div class="row" style="margin-top:14px">
+      <input type="text" id="brandNewName" class="grow" placeholder="Brand name">
+      <button class="primary" onclick="addBrand()">Add</button>
+    </div>
+    <div class="hmlist" id="brandList"></div>
+    <div class="foot"><button class="primary" onclick="closeBrandManage()">Done</button></div>
+  </div>
+</div>
+
+<!-- manage products (COGS) modal -->
+<div class="scrim" id="cogsScrim" onclick="if(event.target===this)closeCogsManage()">
+  <div class="modal">
+    <h2>Manage products &amp; shipping</h2>
+    <div class="sub">COGS per order = a product's base cost + that order's destination country's shipping rate, × quantity. Add a "*" country row as your default/fallback shipping rate.</div>
+
+    <div class="lbl" style="margin-top:16px">Products</div>
+    <div class="row" style="margin-top:8px">
+      <input type="text" id="cogsNewSku" placeholder="SKU" style="width:110px">
+      <input type="text" id="cogsNewName" placeholder="Name" class="grow">
+      <input type="number" id="cogsNewCost" placeholder="cost" step="0.01" style="width:90px">
+      <button class="primary" onclick="addCogsProduct()">Add</button>
+    </div>
+    <div class="hmlist" id="cogsProductList"></div>
+
+    <div class="lbl" style="margin-top:18px">Shipping by country</div>
+    <div class="row" style="margin-top:8px">
+      <input type="text" id="shipNewCountry" placeholder="US, AU, * …" style="width:110px">
+      <input type="number" id="shipNewCost" placeholder="cost" step="0.01" style="width:90px">
+      <button class="primary" onclick="addShipCountry()">Add</button>
+    </div>
+    <div class="hmlist" id="shipCountryList"></div>
+
+    <div class="foot"><button class="primary" onclick="closeCogsManage()">Done</button></div>
+  </div>
+</div>
+
+<div id="tt"></div>
+<div id="toast"></div>
+
+<script>
+"use strict";
+/* ================= backend transport (same shape as K-OS) ================= */
+// Prophit's OWN backend — deliberately separate from K-OS's. Fill in after
+// your first deployment (Deploy ▸ New deployment ▸ Web app ▸ copy the /exec URL).
+const API_URL = 'PASTE_YOUR_DEPLOYED_EXEC_URL_HERE';
+const API_TOKEN = 'd04e3b8b19137755e781807596b6a74d';
+const hasSrv = !!API_URL && API_URL.indexOf('PASTE_') !== 0;
+
+function apiCall(action, payload){
+  payload = payload || {};
+  return fetch(API_URL, {
+    method:'POST',
+    headers:{'Content-Type':'text/plain;charset=utf-8'},
+    body: JSON.stringify(Object.assign({action, token:API_TOKEN}, payload))
+  }).then(r=>r.json());
+}
+const $ = s => document.querySelector(s);
+function jload(k,d){ try{ return JSON.parse(localStorage.getItem('prophit_'+k)) ?? d; }catch(e){ return d; } }
+function jsave(k,v){ localStorage.setItem('prophit_'+k, JSON.stringify(v)); }
+let KVD = jload('kv',{}), dirty = jload('dirty',{}), lastPull = jload('lastPull',0);
+function persist(){ jsave('kv',KVD); jsave('dirty',dirty); jsave('lastPull',lastPull); }
+function kget(k,def){ const e=KVD[k]; if(!e) return def; try{ return JSON.parse(e.v); }catch(x){ return def; } }
+function kset(k,val){ KVD[k]={v:JSON.stringify(val),t:Date.now()}; dirty[k]=1; persist(); queueSync(400); }
+
+let syncTimer=null, syncing=false, syncStartedAt=0;
+function queueSync(ms){ if(!hasSrv) return; clearTimeout(syncTimer); syncTimer=setTimeout(()=>doSync(false),ms); }
+function setSyncUI(state){ const d=$('#syncdot'); d.className='syncdot'+(state==='ok'?' on':state==='err'?' err':''); }
+function doSync(manual){
+  if(!hasSrv){ if(manual) toast('Local mode — no server'); return; }
+  if(syncing && Date.now()-syncStartedAt<12000) return;
+  syncing=true; syncStartedAt=Date.now();
+  const keys=Object.keys(dirty);
+  const sentT={}; keys.forEach(k=>sentT[k]=KVD[k]?KVD[k].t:0);
+  const items=keys.filter(k=>KVD[k]).map(k=>({k, v:KVD[k].v, t:KVD[k].t}));
+  apiCall('sync', {items, since:lastPull})
+    .then(res=>{
+      if(!res || res.ok===false) throw new Error((res&&res.error)||'sync failed');
+      keys.forEach(k=>{ if(!KVD[k] || KVD[k].t===sentT[k]) delete dirty[k]; });
+      let changed=false;
+      (res.items||[]).forEach(it=>{ const loc=KVD[it.k];
+        if(!loc || it.t>loc.t){ KVD[it.k]={v:it.v,t:it.t}; delete dirty[it.k]; changed=true; } });
+      lastPull=Math.max(lastPull, res.now-3000); persist();
+      syncing=false; setSyncUI('ok');
+      if(changed) renderAll();
+      if(manual) toast('Synced ✓');
+    })
+    .catch(()=>{ syncing=false; setSyncUI('err'); });
+}
+setInterval(()=>{ if(document.visibilityState==='visible' && hasSrv) doSync(false); }, 5000);
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') doSync(false); });
+window.addEventListener('focus',()=>{ if(hasSrv) doSync(false); });
+
+function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('show');
+  clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('show'),2200); }
+const pad = n => String(n).padStart(2,'0');
+const todayKey = (d=new Date()) => d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const clock = ts => new Date(ts).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});
+const esc = s => (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+
+/* ================= charts (same primitives as K-OS) ================= */
+const NS='http://www.w3.org/2000/svg';
+function mk(tag,attrs){ const el=document.createElementNS(NS,tag); for(const k in attrs) el.setAttribute(k,attrs[k]); return el; }
+function chartFrame(svg){ svg.innerHTML=''; const W=Math.max(280,Math.round(svg.clientWidth||320)), H=150;
+  svg.setAttribute('viewBox','0 0 '+W+' '+H); return {W,H,padL:34,padR:12,padT:12,base:H-22}; }
+function niceMax(v){ if(v<=0) return 1; const p=Math.pow(10,Math.floor(Math.log10(v))); const n=v/p;
+  return (n<=1?1:n<=2?2:n<=5?5:10)*p; }
+function axis(svg,f,maxY){
+  svg.appendChild(mk('line',{x1:f.padL,x2:f.W-f.padR,y1:f.base+.5,y2:f.base+.5,stroke:'var(--line)','stroke-width':1}));
+  [0,.5,1].forEach(fr=>{ const y=f.base-fr*(f.base-f.padT);
+    if(fr>0) svg.appendChild(mk('line',{x1:f.padL,x2:f.W-f.padR,y1:y,y2:y,stroke:'var(--line)','stroke-width':1,'stroke-dasharray':'2,4',opacity:.5}));
+    const t=mk('text',{x:f.padL-6,y:y+3.5,'text-anchor':'end',fill:'var(--dim)','font-size':9}); t.textContent=Math.round(maxY*fr); svg.appendChild(t); });
+}
+function showTT(html,cx,cy){ const tt=$('#tt'); tt.innerHTML=html; tt.style.left=cx+'px'; tt.style.top=cy+'px';
+  tt.style.opacity=1; clearTimeout(tt._h); tt._h=setTimeout(()=>tt.style.opacity=0,1600); }
+function dlabel(d){ const p=d.split('-'); return p[2]+'/'+p[1]; }
+function drawDivergingBars(svg,pts,posColor,negColor,ccySym){
+  const f=chartFrame(svg);
+  if(!pts.length){ const t=mk('text',{x:f.W/2,y:f.H/2,'text-anchor':'middle',fill:'var(--dim)','font-size':11}); t.textContent='no data yet'; svg.appendChild(t); return; }
+  const maxAbs=niceMax(Math.max(1,...pts.map(p=>Math.abs(p.y)))*1.15);
+  const zeroY=f.padT+(f.base-f.padT)/2, halfH=(f.base-f.padT)/2*.92;
+  svg.appendChild(mk('line',{x1:f.padL,x2:f.W-f.padR,y1:zeroY+.5,y2:zeroY+.5,stroke:'var(--line)','stroke-width':1}));
+  const lt=mk('text',{x:f.padL-6,y:zeroY-halfH+3.5,'text-anchor':'end',fill:'var(--dim)','font-size':9}); lt.textContent='+'+Math.round(maxAbs); svg.appendChild(lt);
+  const lb=mk('text',{x:f.padL-6,y:zeroY+halfH+3.5,'text-anchor':'end',fill:'var(--dim)','font-size':9}); lb.textContent='-'+Math.round(maxAbs); svg.appendChild(lb);
+  const iw=f.W-f.padL-f.padR, n=pts.length, gap=2, bw=Math.min(34,(iw-gap*(n-1))/n);
+  const total=n*bw+(n-1)*gap, x0=f.padL+(iw-total)/2;
+  pts.forEach((p,i)=>{
+    const hgt=Math.max(2,Math.abs(p.y)/maxAbs*halfH), x=x0+i*(bw+gap), y=p.y>=0?zeroY-hgt:zeroY;
+    const r=mk('rect',{x:x,y:y,width:bw,height:hgt,fill:p.y>=0?posColor:negColor,rx:Math.min(4,bw/2)});
+    r.style.cursor='pointer';
+    const h=()=>{ const rc=svg.getBoundingClientRect();
+      showTT(dlabel(p.x)+' · <b>'+(p.y<0?'-':'')+ccySym+Math.abs(Math.round(p.y)).toLocaleString()+'</b>', rc.left+(x+bw/2)/f.W*rc.width, rc.top+y/f.H*rc.height); };
+    r.addEventListener('pointerdown',h); r.addEventListener('mouseenter',h);
+    svg.appendChild(r);
+  });
+}
+
+/* ================= brands ================= */
+function getBrands(){ return kget('brands', []); }
+function saveBrands(list){ kset('brands', list); }
+function slugify(name){
+  let base=(name||'').toLowerCase().replace(/[^a-z0-9]+/g,'').slice(0,20) || 'brand';
+  const existing=new Set(getBrands().map(b=>b.id));
+  let id=base, n=2;
+  while(existing.has(id)){ id=base+n; n++; }
+  return id;
+}
+let currentBrandId = jload('currentBrand', null);
+function selectBrand(id){ currentBrandId=id; jsave('currentBrand',id); renderAll(); }
+
+function addBrand(){
+  const name=$('#brandNewName').value.trim();
+  if(!name){ toast('Enter a brand name'); return; }
+  const id=slugify(name);
+  const list=getBrands();
+  list.push({ id, name, shopifyStore:'', storeCurrency:'USD', displayCurrency:'AUD', feePct:2.9, feeFixed:0.30, active:true });
+  saveBrands(list);
+  $('#brandNewName').value='';
+  if(!currentBrandId) selectBrand(id);
+  renderBrandManage();
+  renderAll();
+}
+function updateBrand(id,field,val){
+  const list=getBrands(); const b=list.find(x=>x.id===id); if(!b) return;
+  if(field==='name') b.name=val.trim()||b.name;
+  else if(field==='shopifyStore') b.shopifyStore=val.trim();
+  else if(field==='storeCurrency') b.storeCurrency=val;
+  else if(field==='displayCurrency') b.displayCurrency=val;
+  else if(field==='feePct') b.feePct=parseFloat(val)||0;
+  else if(field==='feeFixed') b.feeFixed=parseFloat(val)||0;
+  saveBrands(list); renderAll();
+}
+function deleteBrand(id){
+  if(!confirm('Remove this brand? Its historical data stays in the backend but won\'t show anywhere.')) return;
+  saveBrands(getBrands().filter(b=>b.id!==id));
+  if(currentBrandId===id) currentBrandId=getBrands()[0]? getBrands()[0].id : null;
+  jsave('currentBrand', currentBrandId);
+  renderBrandManage(); renderAll();
+}
+function openBrandManage(){ $('#brandScrim').classList.add('show'); renderBrandManage(); }
+function closeBrandManage(){ $('#brandScrim').classList.remove('show'); renderAll(); }
+function renderBrandManage(){
+  const list=getBrands();
+  const box=$('#brandList'); box.innerHTML='';
+  if(!list.length){ box.innerHTML='<div class="empty">No brands yet.</div>'; return; }
+  const ccyOpts=['USD','AUD','EUR','GBP','CAD','NZD'];
+  list.forEach(b=>{
+    const row=document.createElement('div'); row.className='hmrow'; row.style.flexWrap='wrap';
+    row.innerHTML=
+      '<input type="text" value="'+esc(b.name)+'" style="flex:1 1 140px">'+
+      '<input type="text" value="'+esc(b.shopifyStore)+'" placeholder="store.myshopify.com" style="flex:1 1 180px">'+
+      '<select class="ccyFrom">'+ccyOpts.map(c=>'<option'+(c===b.storeCurrency?' selected':'')+'>'+c+'</option>').join('')+'</select>'+
+      '<select class="ccyTo">'+ccyOpts.map(c=>'<option'+(c===b.displayCurrency?' selected':'')+'>'+c+'</option>').join('')+'</select>'+
+      '<input type="number" value="'+b.feePct+'" step="0.1" title="fee %" style="width:64px">'+
+      '<input type="number" value="'+b.feeFixed+'" step="0.05" title="fee fixed" style="width:64px">'+
+      '<button class="sm ghost danger">✕</button>';
+    const [nameEl,storeEl,ccyFromEl,ccyToEl,feePctEl,feeFixedEl,delBtn]=row.children;
+    nameEl.onchange=()=>updateBrand(b.id,'name',nameEl.value);
+    storeEl.onchange=()=>updateBrand(b.id,'shopifyStore',storeEl.value);
+    ccyFromEl.onchange=()=>updateBrand(b.id,'storeCurrency',ccyFromEl.value);
+    ccyToEl.onchange=()=>updateBrand(b.id,'displayCurrency',ccyToEl.value);
+    feePctEl.onchange=()=>updateBrand(b.id,'feePct',feePctEl.value);
+    feeFixedEl.onchange=()=>updateBrand(b.id,'feeFixed',feeFixedEl.value);
+    delBtn.onclick=()=>deleteBrand(b.id);
+    box.appendChild(row);
+    if(!b.shopifyStore){
+      const setup=document.createElement('div'); setup.className='brandsetup';
+      setup.innerHTML='Not connected yet. In your Prophit Apps Script project, add Script Properties <code>SHOPIFY_CLIENT_ID_'+b.id+'</code> and <code>SHOPIFY_CLIENT_SECRET_'+b.id+'</code> (from a custom app on '+ (esc(b.shopifyStore)||'that store') +'), fill in its store domain above, then run <code>registerShopifyWebhooks</code> once.';
+      box.appendChild(setup);
+    }
+  });
+}
+
+/* ================= per-brand profit data ================= */
+function bKey(brandId, k){ return 'profit:'+brandId+':'+k; }
+function getComputedDay(brandId,key){ return kget(bKey(brandId,'computed:'+key), null); }
+function cacheComputedLocally(brandId,key,data){ KVD[bKey(brandId,'computed:'+key)]={v:JSON.stringify(data), t:Date.now()}; persist(); }
+function getAdSpend(brandId,key){ return kget(bKey(brandId,'adspend:'+key), 0); }
+function setAdSpend(brandId,key,val){ kset(bKey(brandId,'adspend:'+key), val); }
+function getCogsProducts(brandId){ return kget(bKey(brandId,'cogsProducts'), []); }
+function saveCogsProducts(brandId,list){ kset(bKey(brandId,'cogsProducts'), list); }
+function getShipCountries(brandId){ return kget(bKey(brandId,'shipCountry'), []); }
+function saveShipCountries(brandId,list){ kset(bKey(brandId,'shipCountry'), list); }
+
+function computedDayStale(brandId,key){
+  const d=getComputedDay(brandId,key);
+  if(!d) return true;
+  if(key!==todayKey()) return false;
+  return (Date.now()-(d.updatedAt||0)) > 5*60*1000;
+}
+function fetchShopifyDay(brandId,key){
+  if(!hasSrv) return Promise.reject(new Error('local mode'));
+  return apiCall('shopifyDaySummary', {brand:brandId, date:key}).then(res=>{
+    if(!res || res.ok===false || !res.data) throw new Error((res&&res.error)||'shopify fetch failed');
+    cacheComputedLocally(brandId, key, res.data);
+    return res.data;
+  });
+}
+let profitFetching={};
+function fetchProfitDayIfStale(brandId,key){
+  const fk=brandId+':'+key;
+  if(!computedDayStale(brandId,key) || profitFetching[fk]) return;
+  profitFetching[fk]=true;
+  fetchShopifyDay(brandId,key).then(()=>renderAll()).catch(()=>{}).finally(()=>{ delete profitFetching[fk]; });
+}
+function refreshShopify(){
+  if(!currentBrandId) return;
+  $('#profitRefreshLbl').textContent='Refreshing…';
+  fetchShopifyDay(currentBrandId, todayKey())
+    .then(()=>{ toast('Shopify data refreshed'); renderAll(); })
+    .catch(()=>{ toast('Shopify fetch failed — check that brand\'s Script Properties / store domain'); })
+    .finally(()=>{ $('#profitRefreshLbl').textContent='Refresh'; });
+}
+function backfillShopify(days){
+  if(!currentBrandId) return;
+  const keys=[]; const d=new Date();
+  for(let i=0;i<days;i++){ const k=todayKey(d); if(computedDayStale(currentBrandId,k)) keys.push(k); d.setDate(d.getDate()-1); }
+  if(!keys.length){ toast('Already have all '+days+' days cached'); return; }
+  toast('Backfilling '+keys.length+' day'+(keys.length>1?'s':'')+'…');
+  let chain=Promise.resolve();
+  keys.forEach(k=>{ chain=chain.then(()=>fetchShopifyDay(currentBrandId,k)).catch(()=>{}); });
+  chain.then(()=>{ toast('Backfill complete'); renderAll(); });
+}
+
+/* ---- currency ---- */
+const CCY_SYMBOLS={USD:'$',AUD:'A$',EUR:'€',GBP:'£',CAD:'C$',NZD:'NZ$'};
+function ccySymbol(c){ return CCY_SYMBOLS[c]||(c+' '); }
+function getFxRate(from,to){ return kget('fx:'+from+to, null); }
+function cacheFxRateLocally(from,to,data){ const k='fx:'+from+to; KVD[k]={v:JSON.stringify(data), t:Date.now()}; persist(); }
+let fxFetching={};
+function fetchFxRateIfStale(from,to){
+  if(from===to || !hasSrv) return;
+  const fk=from+to;
+  const d=getFxRate(from,to);
+  const stale = !d || (Date.now()-(d.updatedAt||0)) > 12*60*60*1000;
+  if(!stale || fxFetching[fk]) return;
+  fxFetching[fk]=true;
+  apiCall('fxRate',{from,to}).then(res=>{
+    if(!res || res.ok===false || !res.data) throw new Error('fx fetch failed');
+    cacheFxRateLocally(from,to,res.data);
+    renderAll();
+  }).catch(()=>{}).finally(()=>{ delete fxFetching[fk]; });
+}
+
+function money(n,ccy){ return (n<0?'-':'')+ccySymbol(ccy)+Math.abs(Math.round(n)).toLocaleString(); }
+
+function dayProfit(brand,key){
+  const c=getComputedDay(brand.id,key);
+  const revenueSrc=c?c.revenue:0, orders=c?c.orders:0, cogsSrc=c?c.cogs:0;
+  const feePct=brand.feePct!=null?brand.feePct:2.9, feeFixed=brand.feeFixed!=null?brand.feeFixed:0.30;
+  const feesSrc=Math.round((revenueSrc*feePct/100 + orders*feeFixed)*100)/100;
+  const sameCcy=brand.storeCurrency===brand.displayCurrency;
+  const rate=sameCcy?1:(getFxRate(brand.storeCurrency,brand.displayCurrency)||{}).rate;
+  const rateLoaded=sameCcy||rate!=null;
+  const r=rateLoaded?rate:1;
+  const revenue=Math.round(revenueSrc*r*100)/100, cogs=Math.round(cogsSrc*r*100)/100, fees=Math.round(feesSrc*r*100)/100;
+  const ad=getAdSpend(brand.id,key);
+  return {revenue, orders, fees, cogs, ad, rateLoaded, unmatchedSkus:(c&&c.unmatchedSkus)||[], profit:Math.round((revenue-fees-cogs-ad)*100)/100};
+}
+
+function onAdSpendChange(val){
+  if(!currentBrandId) return;
+  setAdSpend(currentBrandId, todayKey(), parseFloat(val)||0);
+  renderAll();
+}
+
+/* ================= COGS management ================= */
+function openCogsManage(){ if(!currentBrandId){ toast('Add a brand first'); return; } $('#cogsScrim').classList.add('show'); renderCogsManage(); }
+function closeCogsManage(){ $('#cogsScrim').classList.remove('show'); renderAll(); }
+function addCogsProduct(){
+  const sku=$('#cogsNewSku').value.trim(), name=$('#cogsNewName').value.trim(), cost=parseFloat($('#cogsNewCost').value);
+  if(!sku||isNaN(cost)){ toast('Enter a SKU and a cost'); return; }
+  const list=getCogsProducts(currentBrandId);
+  if(list.find(p=>p.sku===sku)){ toast('That SKU is already in the list'); return; }
+  list.push({sku,name:name||sku,baseCost:cost}); saveCogsProducts(currentBrandId,list);
+  $('#cogsNewSku').value=''; $('#cogsNewName').value=''; $('#cogsNewCost').value='';
+  renderCogsManage();
+}
+function updateCogsProduct(sku,field,val){
+  const list=getCogsProducts(currentBrandId); const p=list.find(x=>x.sku===sku); if(!p) return;
+  if(field==='name') p.name=val; else if(field==='baseCost') p.baseCost=parseFloat(val)||0;
+  saveCogsProducts(currentBrandId,list);
+}
+function deleteCogsProduct(sku){ saveCogsProducts(currentBrandId, getCogsProducts(currentBrandId).filter(p=>p.sku!==sku)); renderCogsManage(); }
+function addShipCountry(){
+  const country=$('#shipNewCountry').value.trim().toUpperCase(), cost=parseFloat($('#shipNewCost').value);
+  if(!country||isNaN(cost)){ toast('Enter a country code (or * for default) and a cost'); return; }
+  const list=getShipCountries(currentBrandId);
+  if(list.find(s=>s.country===country)){ toast('Already have a rate for '+country); return; }
+  list.push({country,cost}); saveShipCountries(currentBrandId,list);
+  $('#shipNewCountry').value=''; $('#shipNewCost').value='';
+  renderCogsManage();
+}
+function updateShipCountry(country,val){
+  const list=getShipCountries(currentBrandId); const s=list.find(x=>x.country===country); if(!s) return;
+  s.cost=parseFloat(val)||0; saveShipCountries(currentBrandId,list);
+}
+function deleteShipCountry(country){ saveShipCountries(currentBrandId, getShipCountries(currentBrandId).filter(s=>s.country!==country)); renderCogsManage(); }
+function renderCogsManage(){
+  if(!currentBrandId) return;
+  const products=getCogsProducts(currentBrandId);
+  const pbox=$('#cogsProductList'); pbox.innerHTML='';
+  if(!products.length) pbox.innerHTML='<div class="empty">No products yet — add your first above.</div>';
+  products.forEach(p=>{
+    const row=document.createElement('div'); row.className='hmrow';
+    row.innerHTML='<input type="text" value="'+esc(p.sku)+'" disabled style="opacity:.6">'+
+      '<input type="text" value="'+esc(p.name)+'" placeholder="Name">'+
+      '<input type="number" value="'+p.baseCost+'" step="0.01" title="base item cost">'+
+      '<button class="sm ghost danger">✕</button>';
+    const [skuEl,nameEl,costEl,delBtn]=row.children;
+    nameEl.onchange=()=>updateCogsProduct(p.sku,'name',nameEl.value);
+    costEl.onchange=()=>updateCogsProduct(p.sku,'baseCost',costEl.value);
+    delBtn.onclick=()=>deleteCogsProduct(p.sku);
+    pbox.appendChild(row);
+  });
+  const countries=getShipCountries(currentBrandId);
+  const cbox=$('#shipCountryList'); cbox.innerHTML='';
+  if(!countries.length) cbox.innerHTML='<div class="empty">No shipping rates yet — add a "*" default rate at least.</div>';
+  countries.forEach(s=>{
+    const row=document.createElement('div'); row.className='hmrow';
+    row.innerHTML='<input type="text" value="'+esc(s.country)+'" disabled style="opacity:.6;flex:0 0 60px">'+
+      '<input type="number" value="'+s.cost+'" step="0.01" title="shipping cost per unit">'+
+      '<button class="sm ghost danger">✕</button>';
+    const [countryEl,costEl,delBtn]=row.children;
+    costEl.onchange=()=>updateShipCountry(s.country,costEl.value);
+    delBtn.onclick=()=>deleteShipCountry(s.country);
+    cbox.appendChild(row);
+  });
+}
+
+/* ================= render ================= */
+function renderBrandBar(){
+  const brands=getBrands();
+  const box=$('#brandBar'); box.innerHTML='';
+  if(!currentBrandId && brands.length) currentBrandId=brands[0].id;
+  brands.forEach(b=>{
+    const p=dayProfit(b, todayKey());
+    const pill=document.createElement('button'); pill.className='brandpill'+(b.id===currentBrandId?' on':'');
+    pill.innerHTML='<span class="dot '+(p.profit<0?'neg':'pos')+'"></span>'+esc(b.name);
+    pill.onclick=()=>selectBrand(b.id);
+    box.appendChild(pill);
+  });
+  const addBtn=document.createElement('button'); addBtn.className='brandpill ghost'; addBtn.textContent='+ Add brand';
+  addBtn.onclick=openBrandManage;
+  box.appendChild(addBtn);
+  $('#noBrandsCard').style.display = brands.length? 'none':'';
+  $('#brandContent').style.display = brands.length? '':'none';
+}
+
+function renderProfitPanel(){
+  if(!currentBrandId) return;
+  const brands=getBrands();
+  const brand=brands.find(b=>b.id===currentBrandId);
+  if(!brand) return;
+  const key=todayKey();
+  fetchProfitDayIfStale(brand.id,key);
+  if(brand.storeCurrency!==brand.displayCurrency) fetchFxRateIfStale(brand.storeCurrency,brand.displayCurrency);
+
+  const p=dayProfit(brand,key), c=getComputedDay(brand.id,key);
+  const ccy=brand.displayCurrency;
+  $('#profitToday').textContent=money(p.profit,ccy);
+  $('#profitToday').style.color=p.profit<0?'var(--red)':'var(--green)';
+  const fx = brand.storeCurrency===brand.displayCurrency ? null : getFxRate(brand.storeCurrency,brand.displayCurrency);
+  const fxNote = brand.storeCurrency===brand.displayCurrency ? '' : (fx? ' · 1 '+brand.storeCurrency+' = '+fx.rate.toFixed(3)+' '+brand.displayCurrency : ' · fetching exchange rate…');
+  $('#profitTodaySub').textContent = (c ? ('Shopify data as of '+clock(c.updatedAt)) : (hasSrv? (brand.shopifyStore?'fetching Shopify data…':'not connected yet — see ⚙ Brands') : 'local mode — no server')) + fxNote;
+
+  $('#profitTiles').innerHTML=
+    '<div class="tile"><b>'+money(p.revenue,ccy)+'</b><span>revenue</span></div>'+
+    '<div class="tile"><b>'+p.orders+'</b><span>orders</span></div>'+
+    '<div class="tile"><b>'+money(p.fees,ccy)+'</b><span>est. fees</span></div>'+
+    '<div class="tile"><b>'+money(p.cogs,ccy)+'</b><span>cogs</span></div>'+
+    '<div class="tile"><b>'+money(p.ad,ccy)+'</b><span>ad spend</span></div>'+
+    '<div class="tile"><b style="color:'+(p.profit<0?'var(--red)':'var(--green)')+'">'+money(p.profit,ccy)+'</b><span>profit</span></div>';
+
+  $('#profitAdspend').value=p.ad||'';
+  $('#profitAdspendLbl').textContent='Ad spend today ('+ccy+')';
+  $('#profitFooterNote').textContent='Revenue & cogs pull from Shopify automatically (in '+brand.storeCurrency+', converted live to '+ccy+'). Fees estimated at '+brand.feePct+'% + '+ccySymbol(brand.storeCurrency)+brand.feeFixed.toFixed(2)+'/order — edit per-brand in ⚙ Brands. Ad spend is a manual daily entry, already in '+ccy+'.';
+
+  const products=getCogsProducts(brand.id);
+  let warn = !products.length
+    ? '⚠ No product costs set up yet — COGS is showing '+ccySymbol(ccy)+'0. <button class="sm ghost" onclick="openCogsManage()">⚙ Add products</button>'
+    : (p.unmatchedSkus.length ? '⚠ '+p.unmatchedSkus.length+' SKU'+(p.unmatchedSkus.length>1?'s':'')+' sold today have no cost set: '+esc(p.unmatchedSkus.join(', '))+' <button class="sm ghost" onclick="openCogsManage()">⚙ Fix</button>' : '');
+  if(!p.rateLoaded) warn = '⚠ Exchange rate not loaded yet — figures still in raw '+brand.storeCurrency+'.'+(warn?'<br>'+warn:'');
+  $('#profitCogsWarning').innerHTML=warn;
+
+  const trendPts=[];
+  for(let i=29;i>=0;i--){ const dd=new Date(); dd.setDate(dd.getDate()-i); const k=todayKey(dd); trendPts.push({x:k,y:Math.round(dayProfit(brand,k).profit)}); }
+  drawDivergingBars($('#profitTrendChart'), trendPts, 'var(--green)', 'var(--red)', ccySymbol(ccy));
+
+  const months=[]; for(let i=5;i>=0;i--){ const d=new Date(); d.setMonth(d.getMonth()-i,1); months.push(d); }
+  const monthPts=months.map(d=>{
+    const y=d.getFullYear(), m=d.getMonth()+1, dim=new Date(y,m,0).getDate();
+    let sum=0; for(let dd=1; dd<=dim; dd++) sum+=dayProfit(brand,y+'-'+pad(m)+'-'+pad(dd)).profit;
+    return {x:y+'-'+pad(m)+'-01', y:Math.round(sum)};
+  });
+  drawDivergingBars($('#profitMonthChart'), monthPts, 'var(--green)', 'var(--red)', ccySymbol(ccy));
+}
+
+function renderAll(){
+  $('#hdrDate').textContent=new Date().toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long'});
+  renderBrandBar();
+  renderProfitPanel();
+}
+
+/* ================= init ================= */
+if(!hasSrv){ $('#localnote').style.display='block'; setSyncUI(null); } else { setSyncUI('ok'); doSync(false); }
+renderAll();
+setInterval(renderAll, 30000); // keep charts/relative times fresh even with no new data
+</script>
+</body>
+</html>
