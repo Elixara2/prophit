@@ -170,12 +170,15 @@
     <h2>Manage products &amp; shipping</h2>
     <div class="sub">COGS per order = a product's base cost + that order's destination country's shipping rate, × quantity. Add a "*" country row as your default/fallback shipping rate.</div>
 
-    <div class="lbl" style="margin-top:16px">Products</div>
+    <div class="lbl" style="margin-top:16px">Products <span id="cogsCount" style="font-weight:400;opacity:.6"></span></div>
     <div class="row" style="margin-top:8px">
       <input type="text" id="cogsNewSku" placeholder="SKU" style="width:110px">
       <input type="text" id="cogsNewName" placeholder="Name" class="grow">
       <input type="number" id="cogsNewCost" placeholder="cost" step="0.01" style="width:90px">
       <button class="primary" onclick="addCogsProduct()">Add</button>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <input type="text" id="cogsFilter" placeholder="Filter products…" class="grow" oninput="renderCogsManage()">
     </div>
     <div class="hmlist" id="cogsProductList"></div>
 
@@ -472,12 +475,20 @@ function addCogsProduct(){
   $('#cogsNewSku').value=''; $('#cogsNewName').value=''; $('#cogsNewCost').value='';
   renderCogsManage();
 }
-function updateCogsProduct(sku,field,val){
-  const list=getCogsProducts(currentBrandId); const p=list.find(x=>x.sku===sku); if(!p) return;
+/* Rows are identified by productId first, SKU second — the same precedence the
+   backend uses to price a line item. Keying on SKU alone was fine when every
+   row was hand-typed with one, but the cost table is now populated from Shopify
+   where rows carry a productId and an EMPTY sku. With sku:"" as the key,
+   find(x=>x.sku===sku) matches the first row every time: editing any product
+   would silently edit the first one, and deleting any product would delete all
+   203 at once. */
+function cogsKey(p){ return p.productId ? 'id:'+p.productId : 'sku:'+p.sku; }
+function updateCogsProduct(key,field,val){
+  const list=getCogsProducts(currentBrandId); const p=list.find(x=>cogsKey(x)===key); if(!p) return;
   if(field==='name') p.name=val; else if(field==='baseCost') p.baseCost=parseFloat(val)||0;
   saveCogsProducts(currentBrandId,list);
 }
-function deleteCogsProduct(sku){ saveCogsProducts(currentBrandId, getCogsProducts(currentBrandId).filter(p=>p.sku!==sku)); renderCogsManage(); }
+function deleteCogsProduct(key){ saveCogsProducts(currentBrandId, getCogsProducts(currentBrandId).filter(p=>cogsKey(p)!==key)); renderCogsManage(); }
 function addShipCountry(){
   const country=$('#shipNewCountry').value.trim().toUpperCase(), cost=parseFloat($('#shipNewCost').value);
   if(!country||isNaN(cost)){ toast('Enter a country code (or * for default) and a cost'); return; }
@@ -494,19 +505,25 @@ function updateShipCountry(country,val){
 function deleteShipCountry(country){ saveShipCountries(currentBrandId, getShipCountries(currentBrandId).filter(s=>s.country!==country)); renderCogsManage(); }
 function renderCogsManage(){
   if(!currentBrandId) return;
-  const products=getCogsProducts(currentBrandId);
+  const all=getCogsProducts(currentBrandId);
+  // 200+ rows is a scroll of noise without a filter
+  const q=(($('#cogsFilter')||{}).value||'').trim().toLowerCase();
+  const products=q ? all.filter(p=>(p.name||'').toLowerCase().includes(q)||(p.sku||'').toLowerCase().includes(q)) : all;
+  const cnt=$('#cogsCount'); if(cnt) cnt.textContent=q ? products.length+' of '+all.length : all.length+' products';
   const pbox=$('#cogsProductList'); pbox.innerHTML='';
-  if(!products.length) pbox.innerHTML='<div class="empty">No products yet — add your first above.</div>';
+  if(!all.length) pbox.innerHTML='<div class="empty">No products yet — add your first above.</div>';
+  else if(!products.length) pbox.innerHTML='<div class="empty">Nothing matches “'+esc(q)+'”.</div>';
   products.forEach(p=>{
+    const key=cogsKey(p);
     const row=document.createElement('div'); row.className='hmrow';
-    row.innerHTML='<input type="text" value="'+esc(p.sku)+'" disabled style="opacity:.6">'+
+    row.innerHTML='<input type="text" value="'+esc(p.sku||p.productId||'')+'" disabled style="opacity:.6">'+
       '<input type="text" value="'+esc(p.name)+'" placeholder="Name">'+
-      '<input type="number" value="'+p.baseCost+'" step="0.01" title="base item cost">'+
+      '<input type="number" value="'+p.baseCost+'" step="0.01" title="landed cost per unit">'+
       '<button class="sm ghost danger">✕</button>';
     const [skuEl,nameEl,costEl,delBtn]=row.children;
-    nameEl.onchange=()=>updateCogsProduct(p.sku,'name',nameEl.value);
-    costEl.onchange=()=>updateCogsProduct(p.sku,'baseCost',costEl.value);
-    delBtn.onclick=()=>deleteCogsProduct(p.sku);
+    nameEl.onchange=()=>updateCogsProduct(key,'name',nameEl.value);
+    costEl.onchange=()=>updateCogsProduct(key,'baseCost',costEl.value);
+    delBtn.onclick=()=>deleteCogsProduct(key);
     pbox.appendChild(row);
   });
   const countries=getShipCountries(currentBrandId);
